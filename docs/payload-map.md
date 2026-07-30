@@ -39,21 +39,35 @@ src/content/parser.js    → este documento descreve o que ele lê
 
 ## 2. O envelope
 
-O corpo bruto da resposta **não é JSON puro** — tem duas camadas de proteção contra
+O corpo bruto da resposta **não é JSON puro** — tem uma camada de proteção contra
 [JSON hijacking](https://haacked.com/archive/2009/06/25/json-hijacking.aspx/):
 
 ```
-/*""*/{"d": ")]}'\n[ ... array gigante ... ]"}
+)]}'
+[ ... array gigante ... ]
 ```
 
-`unwrapSearchBody()` remove as duas camadas:
+`unwrapSearchBody()` corta o prefixo `)]}'\n` (5 caracteres) e faz `JSON.parse` do resto:
 
 ```js
 function unwrapSearchBody(rawBody) {
-  const envelope = JSON.parse(String(rawBody).replace('/*""*/', ''));  // 1ª camada
-  return JSON.parse(envelope.d.slice(5));                              // 2ª: corta ")]}'\n" (5 chars)
+  let text = String(rawBody);
+  if (text.startsWith(LEGACY_ENVELOPE_PREFIX)) {      // ver nota abaixo
+    text = JSON.parse(text.slice(LEGACY_ENVELOPE_PREFIX.length)).d;
+  }
+  return JSON.parse(text.slice(ANTI_HIJACKING_PREFIX.length));
 }
 ```
+
+> **Correção de 2026-07-30**: até então o código (e este documento) presumiam uma segunda
+> camada — `/*""*/{"d": "..."}` por fora do `)]}'\n` — herdada da leitura original do código
+> minificado. Na prática o `/search` nunca devolveu essa camada extra: toda resposta real vinha
+> como `)]}'\n[...]` direto, sem envelope. Resultado: **100% dos payloads falhavam** em
+> `JSON.parse` logo na primeira camada (`SyntaxError: Unexpected token ')'`), a extração rodava
+> sem erro visível na UI mas nunca produzia um lead sequer, e nada chegava à base local nem ao
+> dashboard/export. `unwrapSearchBody()` agora trata `)]}'\n` direto como o caso normal e só
+> tenta o envelope legado (`LEGACY_ENVELOPE_PREFIX = '/*""*/'`) se o corpo começar com ele — por
+> precaução, caso alguma variante do endpoint volte a usá-lo.
 
 Se esta função começar a lançar `SyntaxError`, o problema não é um índice — é o próprio formato
 do envelope que mudou. Isso apareceria como **toda** extração falhando, não um campo isolado.
@@ -167,3 +181,4 @@ Ver `test/schema-health.test.js` para os limiares exatos.
 | Data | O que mudou |
 |---|---|
 | 2026-07-29 | Mapa inicial, extraído do código desminificado. Todos os 12 campos de `FIELD_PATHS` conferidos contra `parser.js`. Nenhuma mudança de índice detectada desde a reescrita. |
+| 2026-07-30 | **Bug crítico corrigido**: o envelope documentado na seção 2 (`/*""*/{"d": ...}`) nunca existiu no `/search` real — só o prefixo `)]}'\n`. `unwrapSearchBody()` sempre lançava `SyntaxError` e zerava 100% da extração, silenciosamente (a UI parecia normal). Reproduzido ao vivo no Maps e com teste de regressão em `test/parser.test.js`. Não era um índice de campo — daí não ter sido pego pelo canário de esquema, que só mede taxa de preenchimento de leads que **existem**. |

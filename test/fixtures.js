@@ -42,12 +42,25 @@ function buildEntry({
   return entry;
 }
 
-/** Empacota entries no formato que chega pela rede. */
-function buildSearchResponse(entries) {
+function buildResults(entries) {
   const feed = entries.map((entry) => ['ignorado', entry]);
   const results = [];
   results[64] = feed;
-  return `/*""*/${JSON.stringify({ d: `)]}'\n${JSON.stringify(results)}` })}`;
+  return results;
 }
 
-module.exports = { buildEntry, buildSearchResponse };
+/**
+ * Empacota entries no formato que chega pela rede: `)]}'` (anti-JSON-hijacking)
+ * seguido do array posicional. É isto que o /search realmente devolve — sem o
+ * envelope externo que a versão antiga do parser esperava (ver buildWrappedSearchResponse).
+ */
+function buildSearchResponse(entries) {
+  return `)]}'\n${JSON.stringify(buildResults(entries))}`;
+}
+
+/** Formato legado (envelope com campo "d" contendo o array), mantido por compatibilidade. */
+function buildWrappedSearchResponse(entries) {
+  return `/*""*/${JSON.stringify({ d: `)]}'\n${JSON.stringify(buildResults(entries))}` })}`;
+}
+
+module.exports = { buildEntry, buildSearchResponse, buildWrappedSearchResponse };

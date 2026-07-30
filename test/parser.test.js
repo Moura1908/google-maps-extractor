@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { parseSearchResponse } = require('../src/content/parser.js');
 const { buildLeadKey } = require('../src/shared/leadkey.js');
-const { buildEntry, buildSearchResponse } = require('./fixtures.js');
+const { buildEntry, buildSearchResponse, buildWrappedSearchResponse } = require('./fixtures.js');
 
 test('extrai todos os campos conhecidos de um estabelecimento', () => {
   const body = buildSearchResponse([buildEntry()]);
@@ -55,8 +55,18 @@ test('horários viram colunas planas ordenadas pelo dia da semana', () => {
 });
 
 test('feed ausente devolve lista vazia em vez de explodir', () => {
-  const body = `/*""*/${JSON.stringify({ d: `)]}'\n${JSON.stringify([])}` })}`;
+  const body = `)]}'\n${JSON.stringify([])}`;
   assert.deepStrictEqual(parseSearchResponse(body), []);
+});
+
+test('REGRESSÃO: também entende o envelope legado /*""*/{"d": ...}', () => {
+  // Formato documentado originalmente (docs/payload-map.md) — o /search real
+  // hoje devolve )]}'\n direto, sem este envelope, mas alguma variante do
+  // endpoint pode voltar a usá-lo, e um SyntaxError aqui apaga a extração
+  // inteira sem avisar em lugar nenhum além do console.
+  const body = buildWrappedSearchResponse([buildEntry()]);
+  const [lead] = parseSearchResponse(body);
+  assert.strictEqual(lead.name, 'Café Central');
 });
 
 test('REGRESSÃO: leads sem placeID não se anulam na deduplicação', () => {

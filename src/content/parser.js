@@ -44,13 +44,27 @@ function pick(source, path, fallback = '') {
   return cursor === null || cursor === undefined ? fallback : cursor;
 }
 
+/** Prefixo anti-JSON-hijacking que o Google antepõe ao array de resultados. */
+const ANTI_HIJACKING_PREFIX = ")]}'\n";
+/** Envelope legado visto em outras APIs do Google: `/*""*\/{"d": "...">}`. */
+const LEGACY_ENVELOPE_PREFIX = '/*""*/';
+
 /**
  * Desembrulha o corpo bruto da resposta de /search.
- * Formato: `/*""*\/` + JSON cujo campo `d` é uma string que começa com `)]}'\n`.
+ *
+ * Formato real observado: `)]}'\n` direto seguido do array gigante — sem
+ * nenhum envelope por fora. Um envelope `/*""*\/{"d": ")]}'\n[...]"}"` já foi
+ * visto em outras respostas do Google e é aceito aqui por precaução, mas o
+ * /search de hoje não o usa (era o formato presumido antes de 2026-07-30,
+ * quando se descobriu que ele nunca aparecia e zerava toda extração).
  */
 function unwrapSearchBody(rawBody) {
-  const envelope = JSON.parse(String(rawBody).replace('/*""*/', ''));
-  return JSON.parse(envelope.d.slice(5));
+  let text = String(rawBody);
+  if (text.startsWith(LEGACY_ENVELOPE_PREFIX)) {
+    const envelope = JSON.parse(text.slice(LEGACY_ENVELOPE_PREFIX.length));
+    text = envelope.d;
+  }
+  return JSON.parse(text.slice(ANTI_HIJACKING_PREFIX.length));
 }
 
 /**
