@@ -212,13 +212,14 @@
         "https://www.google.co.zw/maps/*"
       ],
       "js": [
-        "src/content/bootstrap.js"
+        "src/page/interceptor.js"
       ],
       "css": [
         "css/contentScript.css"
       ],
       "all_frames": false,
-      "run_at": "document_start"
+      "run_at": "document_start",
+      "world": "MAIN"
     },
     {
       "matches": [
@@ -456,8 +457,7 @@
     {
       "resources": [
         "dashboard.html",
-        "css/*",
-        "src/page/interceptor.js"
+        "css/*"
       ],
       "matches": [
         "<all_urls>"

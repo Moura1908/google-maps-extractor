@@ -1,7 +1,20 @@
 'use strict';
 
 /**
- * Roda no contexto DA PÁGINA (não no isolated world da extensão).
+ * Roda no MAIN world da página (declarado assim no manifest, `world: "MAIN"`),
+ * não no isolated world da extensão — só nesse mundo dá pra trocar o
+ * XMLHttpRequest/fetch que o próprio Maps enxerga.
+ *
+ * Antes disso era injetado via <script src> criado por outro content script
+ * (src/content/bootstrap.js, removido). Isso perdia corrida contra o bundle do
+ * Maps: o <script> injetado carrega de forma assíncrona, e se o bundle do
+ * Maps capturasse `XMLHttpRequest.prototype.open`/`send` num closure ANTES do
+ * nosso script terminar de carregar, as chamadas seguintes usavam o
+ * closure antigo, direto o original — o patch existia, mas nunca era chamado.
+ * Sintoma: 0 leads novos após a primeira leva, sem erro nenhum (visto ao vivo
+ * em 2026-07-31, mesmo com o parser corrigido no dia anterior). `world: "MAIN"`
+ * com `run_at: "document_start"` faz o Chrome garantir a ordem de execução
+ * antes de qualquer script da própria página — sem essa corrida.
  *
  * O Google Maps não expõe API nas páginas de busca, mas ele mesmo consulta um
  * endpoint interno `/search`. Em vez de raspar o DOM renderizado, este script
