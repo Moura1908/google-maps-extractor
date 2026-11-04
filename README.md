@@ -2,7 +2,16 @@
 
 Extensão Chrome (Manifest V3) que extrai leads B2B das páginas de resultado do Google Maps e exporta para CSV/XLSX.
 
-Fork local do [google-maps-extractor](https://github.com/) original, com o gate de conta removido, o código desminificado e correções de confiabilidade. **Roda 100% no seu navegador** — nenhum dado sai da máquina e não há chamada para servidor de licença.
+Fork do [LeadGenerationTools/google-maps-extractor](https://github.com/LeadGenerationTools/google-maps-extractor) (Apache-2.0), reescrito para rodar **100% no navegador**: sem login, sem telemetria e sem nenhuma chamada a servidor externo. Nenhum dado de lead sai da máquina.
+
+### O que mudei em relação ao original
+
+- **Código legível:** desminifiquei o código próprio da extensão e removi código morto.
+- **Privacidade:** tirei a dependência de conta e toda a telemetria externa.
+- **Confiabilidade:** extração que não zera quando o Google muda o payload, detecção automática de mudança no esquema de dados e telefones normalizados em E.164.
+- **Segurança:** sanitização contra injeção de fórmula em CSV/XLSX e bloqueio de requisições à rede interna.
+- **Dashboard novo:** score de oportunidade, deduplicação global, filtros, seletor de colunas e export filtrado.
+- **Testes:** 174 testes automatizados (`npm test`).
 
 ## Instalação
 
@@ -186,4 +195,4 @@ Ferramenta para uso legítimo em prospecção B2B. Respeite os Termos de Serviç
 
 ## Licença
 
-Ver `LICENSE` (do projeto original).
+Apache-2.0, a mesma do projeto original ([LICENSE](./LICENSE)). O código original é de LeadGenerationTools; as alterações listadas acima são de Heitor Ferreira Moura.
