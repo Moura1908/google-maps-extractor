@@ -1,8 +1,10 @@
 # Google Maps Extractor
 
-Extensão Chrome (Manifest V3) que extrai leads B2B das páginas de resultado do Google Maps e exporta para CSV/XLSX.
+Extensão para Chrome (Manifest V3) que organiza resultados do Google Maps em uma base local e exporta a seleção em CSV ou XLSX.
 
-Fork do [LeadGenerationTools/google-maps-extractor](https://github.com/LeadGenerationTools/google-maps-extractor) (Apache-2.0), reescrito para rodar **100% no navegador**: sem login, sem telemetria e sem nenhuma chamada a servidor externo. Nenhum dado de lead sai da máquina.
+[Instalação](#instalação) · [Primeiro uso](#uso) · [Permissões e limites](#permissões-e-limites) · [Licença](#licença)
+
+Fork do [LeadGenerationTools/google-maps-extractor](https://github.com/LeadGenerationTools/google-maps-extractor) (Apache-2.0), reescrito para rodar **100% no navegador**: sem login, sem telemetria e sem backend próprio. O enriquecimento opcional faz requisições aos sites listados nos resultados. A extensão mantém a base no navegador.
 
 ### O que mudei em relação ao original
 
@@ -11,11 +13,15 @@ Fork do [LeadGenerationTools/google-maps-extractor](https://github.com/LeadGener
 - **Confiabilidade:** extração que não zera quando o Google muda o payload, detecção automática de mudança no esquema de dados e telefones normalizados em E.164.
 - **Segurança:** sanitização contra injeção de fórmula em CSV/XLSX e bloqueio de requisições à rede interna.
 - **Dashboard novo:** score de oportunidade, deduplicação global, filtros, seletor de colunas e export filtrado.
-- **Testes:** 174 testes automatizados (`npm test`).
+- **Testes:** suíte automatizada (`npm test`).
 
 ## Instalação
 
-Não há build step: a pasta é a extensão.
+Clone ou extraia o repositório. Se usar Git, execute o comando abaixo. A extensão é carregada a partir da pasta que contém [manifest.json](manifest.json). A instalação no Chrome dispensa build.
+
+```bash
+git clone https://github.com/Moura1908/google-maps-extractor.git
+```
 
 1. Abra `chrome://extensions`
 2. Ative o **Modo do desenvolvedor**
@@ -29,6 +35,8 @@ Não há build step: a pasta é a extensão.
    nesta busca" — e, ao parar, o motivo: fim da lista, lista que parou de crescer, ou interrupção manual
 4. **Ver e exportar** abre o dashboard, já ordenado por oportunidade, com filtros e download em CSV/XLSX
 
+**Exemplo de saída.** Em uma sessão fictícia, a base poderia registrar uma linha com o nome “Café Exemplo” e a categoria “Cafeteria”. O painel permite filtrar a lista antes de exportar.
+
 O painel tem dois interruptores:
 
 | Opção | O que faz | Custo |
@@ -37,6 +45,10 @@ O painel tem dois interruptores:
 | Vasculhar páginas de contato | Também abre `/contato`, `/sobre`, `/equipe` etc. | Até 10 requisições extras por lead |
 
 Desligue os dois para uma coleta rápida só com os dados do próprio Maps.
+
+## Permissões e limites
+
+O [manifesto](manifest.json) declara armazenamento local, execução de scripts e acesso a endereços HTTP e HTTPS. Esse acesso serve à leitura do Maps e ao enriquecimento opcional em sites externos. Use a extensão apenas com dados que você pode coletar, armazenar e exportar. A coleta depende do formato atual das páginas do Maps.
 
 ## Como funciona
 
@@ -167,9 +179,9 @@ Para zerar: **Limpar base**, no painel ou no dashboard (exige dois cliques).
 npm test    # node --test test/*.test.js
 ```
 
-165 testes cobrindo o parser (contra fixtures do payload), a deduplicação, a normalização de telefone, o score de oportunidade, o agrupamento por campanha, a geração de grade e a máquina de estado do modo campanha, as mensagens de status da sessão, a sanitização de exportação, a guarda contra SSRF, o canário de esquema, a base local e a fila de concorrência. As partes que dependem do browser (DOM do Maps, injeção do interceptor, navegação real entre páginas) só se verificam carregando a extensão.
+A suíte cobre o parser (contra fixtures do payload), a deduplicação, a normalização de telefone, o score de oportunidade, o agrupamento por campanha, a geração de grade e a máquina de estado do modo campanha, as mensagens de status da sessão, a sanitização de exportação, a guarda contra SSRF, o canário de esquema, a base local e a fila de concorrência. As partes que dependem do browser (DOM do Maps, injeção do interceptor, navegação real entre páginas) só se verificam carregando a extensão.
 
-`npm install` instala um hook de pre-commit que roda `npm test` antes de cada commit (fonte em `scripts/git-hooks/pre-commit`; `.git/hooks/` não é versionado, por isso a instalação é automática em vez de manual). Para um commit só de documentação, pule com `git commit --no-verify`.
+`npm install` instala um hook de pre-commit que roda `npm test` antes de cada commit (fonte em `scripts/git-hooks/pre-commit`; `.git/hooks/` não é versionado, por isso a instalação é automática em vez de manual).
 
 ## Segurança
 
